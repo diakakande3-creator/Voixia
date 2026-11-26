@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VOICE WRITE – Mon assistant vocal</title>
+<style>
+:root{--bg:#f3f7ff;--card:#fff;--tx:#10213f;--mut:#5a6b8c;--pri:#1d6bff;--pri2:#0b4fd1;--bd:#d9e4fb;--red:#e5384f;--ok:#12a36b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1428;--card:#13203d;--tx:#eaf0ff;--mut:#9db0d6;--bd:#243457}}
+:root[data-theme="dark"]{--bg:#0b1428;--card:#13203d;--tx:#eaf0ff;--mut:#9db0d6;--bd:#243457}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100%}
+header{display:flex;align-items:center;gap:10px;padding:14px 18px;background:var(--card);border-bottom:1px solid var(--bd)}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#4d94ff,#1d6bff);display:grid;place-items:center;flex:none}
+.logo svg{width:22px;height:22px;fill:#fff}
+header b{font-size:1.1rem;letter-spacing:.5px}
+header small{display:block;color:var(--mut);font-size:.75rem}
+main{max-width:860px;margin:0 auto;padding:18px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:22px;box-shadow:0 6px 24px rgba(29,107,255,.08)}
+h1{margin:0 0 6px;font-size:1.7rem}
+p.lead{color:var(--mut);margin:0 0 22px;line-height:1.5}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:12px 16px;border-radius:14px;font-size:1rem;font-weight:600;cursor:pointer}
+.btn:hover{border-color:var(--pri)}
+.btn svg{width:20px;height:20px;fill:currentColor}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:var(--pri2)}
+.btn.big{width:100%;padding:18px;font-size:1.15rem;border-radius:16px;margin-bottom:12px}
+.btn.danger{color:var(--red)}
+select{width:100%;padding:14px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:1rem;margin-bottom:16px}
+label{font-size:.85rem;color:var(--mut);display:block;margin-bottom:6px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.status{font-size:.9rem;color:var(--mut);display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mut)}
+.rec .dot{background:var(--red);animation:p 1s infinite}.paused .dot{background:#f0a400}
+@keyframes p{50%{opacity:.25}}
+.ctrls{display:flex;justify-content:center;align-items:center;gap:18px;margin:10px 0 18px}
+.mic{width:96px;height:96px;border-radius:50%;border:0;background:var(--pri);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(29,107,255,.5)}
+.mic svg{width:44px;height:44px;fill:#fff}
+.rec .mic{background:var(--red);animation:ring 1.4s infinite}
+@keyframes ring{to{box-shadow:0 0 0 24px rgba(229,56,79,0)}}
+.round{width:60px;height:60px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;display:grid;place-items:center}
+.round svg{width:28px;height:28px;fill:currentColor}.round:disabled{opacity:.35;cursor:not-allowed}
+textarea{width:100%;min-height:240px;resize:vertical;padding:16px;border-radius:14px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:1.08rem;line-height:1.6}
+textarea:focus{outline:2px solid var(--pri)}
+.interim{min-height:24px;color:var(--mut);font-style:italic;padding:6px 4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.row .btn{flex:1 1 140px}
+.msg{display:none;background:#fff3f4;color:#a1182b;border:1px solid #f4b8c0;padding:12px 14px;border-radius:12px;margin-bottom:14px;line-height:1.45}
+.msg.on{display:block}
+.item{border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px;background:var(--bg)}
+.item p{margin:6px 0 10px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.item small{color:var(--mut)}
+.empty{text-align:center;color:var(--mut);padding:30px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#10213f;color:#fff;padding:12px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:9}
+.toast.on{opacity:1}
+.priv{font-size:.8rem;color:var(--mut);text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4Zm6-4a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.93V22h2v-3.07A8 8 0 0 0 20 11h-2Z"/></svg></div>
+  <div><b>VOICE WRITE</b><small>Mon assistant vocal</small></div>
+</header>
+<main>
+
+<section class="view on" id="v-home">
+  <div class="card">
+    <h1>Bienvenue 👋</h1>
+    <p class="lead">Parlez, VOICE WRITE écrit pour vous. Les majuscules et la ponctuation sont ajoutées automatiquement : il suffit de parler naturellement.</p>
+    <label for="lang">Langue de dictée</label>
+    <select id="lang">
+      <option value="fr-FR">Français</option>
+      <option value="en-US">English (US)</option>
+      <option value="en-GB">English (UK)</option>
+      <option value="es-ES">Español</option>
+      <option value="pt-PT">Português</option>
+      <option value="de-DE">Deutsch</option>
+      <option value="it-IT">Italiano</option>
+      <option value="ar-SA">العربية</option>
+    </select>
+    <button class="btn pri big" id="b-start">🎙️ Commencer une dictée</button>
+    <button class="btn big" id="b-hist">🕘 Mes anciennes dictées</button>
+    <div class="priv">🔒 Vos textes restent sur votre appareil (stockage local). Aucun compte requis.</div>
+  </div>
+</section>
+
+<section class="view" id="v-dict">
+  <div class="card">
+    <div class="top">
+      <button class="btn" id="b-back">← Accueil</button>
+      <div class="status" id="status"><span class="dot"></span><span id="stxt">Prêt</span></div>
+    </div>
+    <div class="msg" id="err"></div>
+    <div class="ctrls">
+      <button class="round" id="b-pause" disabled title="Pause"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+      <button class="mic" id="b-mic" title="Parler"><svg viewBox="0 0 24 24"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4Zm6-4a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.93V22h2v-3.07A8 8 0 0 0 20 11h-2Z"/></svg></button>
+      <button class="round" id="b-stop" disabled title="Arrêter"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
+    </div>
+    <textarea id="txt" placeholder="Votre texte apparaîtra ici pendant que vous parlez… Vous pouvez aussi le modifier au clavier."></textarea>
+    <div class="interim" id="interim"></div>
+    <div class="row">
+      <button class="btn" id="b-fix">✨ Corriger</button>
+      <button class="btn" id="b-copy">📋 Copier</button>
+      <button class="btn" id="b-listen">🔊 Écouter</button>
+      <button class="btn danger" id="b-clear">🗑️ Effacer</button>
+    </div>
+    <div class="row">
+      <button class="btn pri" id="b-txt">⬇️ TXT</button>
+      <button class="btn pri" id="b-pdf">⬇️ PDF</button>
+      <button class="btn" id="b-save">💾 Enregistrer</button>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-hist">
+  <div class="card">
+    <div class="top">
+      <button class="btn" id="h-back">← Accueil</button>
+      <button class="btn danger" id="h-clear">Tout effacer</button>
+    </div>
+    <h1>Mes anciennes dictées</h1>
+    <div id="list"></div>
+  </div>
+</section>
+
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+var state="idle"; // idle | rec | paused
+var rec=null, curId=null, speaking=false, interimTxt="";
+
+/* ---------- stockage ---------- */
+function load(){try{return JSON.parse(localStorage.getItem("vw_hist")||"[]")}catch(e){return []}}
+function store(a){try{localStorage.setItem("vw_hist",JSON.stringify(a))}catch(e){}}
+try{var sl=localStorage.getItem("vw_lang");if(sl)$("lang").value=sl}catch(e){}
+$("lang").onchange=function(){try{localStorage.setItem("vw_lang",$("lang").value)}catch(e){}};
+
+/* ---------- utilitaires ---------- */
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove("on")},2000)}
+function show(v){["home","dict","hist"].forEach(function(n){$("v-"+n).classList.toggle("on",n===v)});window.scrollTo(0,0);if(v==="hist")renderHist()}
+function showErr(m){var e=$("err");e.textContent=m;e.classList.toggle("on",!!m)}
+function setState(s,label){state=s;var st=$("status");st.className="status "+(s==="rec"?"rec":s==="paused"?"paused":"");
+  $("stxt").textContent=label||(s==="rec"?"Écoute en cours…":s==="paused"?"En pause":"Prêt");
+  document.body.className=s==="rec"?"rec":"";
+  $("v-dict").querySelector(".card").className="card"+(s==="rec"?" rec":"");
+  $("b-pause").disabled=s==="idle";$("b-stop").disabled=s==="idle"}
+function lang(){return $("lang").value}
+function base(){return lang().split("-")[0]}
+
+/* ---------- ponctuation et majuscules automatiques ---------- */
+var Q={fr:/^(est-ce (que|qu’)|qui|que|qu’|quoi|quand|où|comment|pourquoi|combien|quel|quelle|quels|quelles|lequel|laquelle|peux-tu|pouvez-vous|as-tu|avez-vous|es-tu|êtes-vous|vas-tu|allez-vous|sais-tu|savez-vous)\b/i,
+ en:/^(what|who|whom|whose|when|where|why|how|which|is|are|am|was|were|do|does|did|can|could|would|will|shall|should|have|has|had)\b/i,
+ es:/^(qué|quién|quiénes|cuándo|dónde|cómo|por qué|cuánto|cuál|cuáles)\b/i,
+ pt:/^(o que|quem|quando|onde|como|por que|quanto|qual|quais)\b/i,
+ de:/^(was|wer|wann|wo|wie|warum|wieso|welche|welcher|welches|kannst|können|hast|haben|bist|sind)\b/i,
+ it:/^(che|chi|quando|dove|come|perché|quanto|quale|quali)\b/i};
+function cap(s){return s.replace(/^(\s*["«“(]?)(\p{L})/u,function(m,a,b){return a+b.toLocaleUpperCase()})}
+function punctuate(chunk){
+  var s=chunk.replace(/\s+/g," ").trim(); if(!s)return "";
+  var b=base();
+  // commandes vocales simples
+  s=s.replace(/\s*\b(à la ligne|nouvelle ligne|new line|new paragraph)\b\s*/gi,"\n");
+  s=s.replace(/\s+(virgule|comma)\b/gi,",").replace(/\s+(point d’interrogation|question mark)\b/gi,"?").replace(/\s+(point d’exclamation|exclamation mark)\b/gi,"!");
+  s=cap(s);
+  if(!/[.!?…؟]["»”)]?$/.test(s)){
+    var isQ=(Q[b]&&Q[b].test(s.replace(/^[«"“(]/,"")));
+    s+= b==="ar"?(isQ?"؟":"."):(isQ?"?":".");
+  }
+  if(b==="fr") s=s.replace(/\s*([?!:;])/g," $1").replace(/ +([?!:;])/g,"\u202F$1"); // espaces fines françaises
+  return s;
+}
+function clean(t){
+  var b=base();
+  t=t.replace(/[ \t]+/g," ").replace(/\s+([,.;:!?])/g,"$1").replace(/([,.;:!?])(?=[^\s\d"»”)])/g,"$1 ").replace(/ *\n */g,"\n").trim();
+  t=t.replace(/(^|[.!?…]\s+|\n)(\p{L})/gu,function(m,a,c){return a+c.toLocaleUpperCase()});
+  if(t&&!/[.!?…؟]["»”)]?$/.test(t))t+=".";
+  if(b==="fr")t=t.replace(/\s*([?!:;])/g,"\u202F$1");
+  return t;
+}
+
+/* ---------- reconnaissance vocale ---------- */
+function insert(text){
+  var ta=$("txt"),v=ta.value;
+  var sep=!v?"":/\n$/.test(v)?"":" ";
+  ta.value=v+sep+text; ta.scrollTop=ta.scrollHeight;
+}
+function buildRec(){
+  var r=new SR(); r.lang=lang(); r.continuous=true; r.interimResults=true; r.maxAlternatives=1;
+  r.onresult=function(e){
+    var interim="";
+    for(var i=e.resultIndex;i<e.results.length;i++){
+      var res=e.results[i];
+      if(res.isFinal){var p=punctuate(res[0].transcript); if(p)insert(p)}
+      else interim+=res[0].transcript;
+    }
+    $("interim").textContent=interim?"… "+interim:"";
+  };
+  r.onerror=function(e){
+    var m={"not-allowed":"Accès au microphone refusé. Autorisez le micro dans votre navigateur (icône 🔒 dans la barre d’adresse), puis réessayez. Si la page est affichée dans un cadre, ouvrez-la dans un nouvel onglet.",
+      "service-not-allowed":"Le service de reconnaissance vocale est bloqué sur ce navigateur ou cet appareil.",
+      "audio-capture":"Aucun microphone détecté. Vérifiez qu’un micro est branché et activé.",
+      "network":"Erreur réseau : la reconnaissance vocale a besoin d’une connexion Internet.",
+      "language-not-supported":"Cette langue n’est pas prise en charge par votre navigateur."};
+    if(e.error==="no-speech"||e.error==="aborted")return;
+    showErr(m[e.error]||("Erreur de reconnaissance : "+e.error));
+    if(e.error!=="network"){state="idle";setState("idle")}
+  };
+  r.onend=function(){ // redémarre tant que l’utilisateur n’a pas arrêté
+    $("interim").textContent="";
+    if(state==="rec"){try{r.start()}catch(x){}}
+  };
+  return r;
+}
+function start(){
+  showErr("");
+  if(!SR){showErr("La dictée ne fonctionne pas dans cet aperçu intégré. Ouvrez le fichier voice-write.html directement dans Safari (iPhone) ou Chrome (ordinateur).");return}
+  if(state==="rec")return;
+  var go=function(){
+    try{ if(rec){rec.onend=null;try{rec.abort()}catch(x){}} rec=buildRec(); setState("rec"); rec.start(); }
+    catch(x){showErr("Impossible de démarrer le micro : "+x.message);setState("idle")}
+  };
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){s.getTracks().forEach(function(t){t.stop()});go()})
+    .catch(function(){showErr(window.self!==window.top?"Le micro est bloqué dans cet aperçu intégré. Ouvrez le fichier voice-write.html directement dans Chrome (ordinateur) ou Safari (iPhone).":"Le microphone n’est pas accessible. Autorisez l’accès au micro dans les réglages du navigateur, puis réessayez.");setState("idle")});
+  } else go();
+}
+function pause(){
+  if(state==="rec"){setState("paused");if(rec)try{rec.stop()}catch(x){}}
+  else if(state==="paused"){start()}
+}
+function stop(){
+  var was=state; setState("idle"); $("interim").textContent="";
+  if(rec){rec.onend=null;try{rec.stop()}catch(x){}}
+  if(was!=="idle"&&$("txt").value.trim()){save(true)}
+}
+
+/* ---------- actions ---------- */
+function save(silent){
+  var t=$("txt").value.trim(); if(!t){if(!silent)toast("Rien à enregistrer");return}
+  var h=load();
+  if(curId){var f=h.filter(function(x){return x.id===curId})[0]; if(f){f.text=t;f.date=Date.now();f.lang=lang()}else curId=null}
+  if(!curId){curId=Date.now();h.unshift({id:curId,text:t,lang:lang(),date:Date.now()})}
+  store(h); toast("Dictée enregistrée ✓");
+}
+function copy(){
+  var t=$("txt").value; if(!t){toast("Rien à copier");return}
+  var ok=function(){toast("Texte copié ✓")};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok).catch(fb)}else fb();
+  function fb(){var ta=$("txt");ta.select();try{document.execCommand("copy");ok()}catch(x){toast("Copie impossible")}}
+}
+function fname(ext){var d=new Date();return "voicewrite-"+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)+"-"+("0"+d.getHours()).slice(-2)+("0"+d.getMinutes()).slice(-2)+"."+ext}
+function dl(blob,name){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
+function toTxt(){var t=$("txt").value;if(!t.trim()){toast("Rien à télécharger");return}dl(new Blob([t],{type:"text/plain;charset=utf-8"}),fname("txt"))}
+function toPdf(){
+  var t=$("txt").value;if(!t.trim()){toast("Rien à télécharger");return}
+  if(!window.jspdf){toast("PDF indisponible (connexion requise). Utilisez TXT.");return}
+  var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),W=210,M=18,y=M;
+  doc.setFont("helvetica","bold");doc.setFontSize(16);doc.text("VOICE WRITE",M,y);y+=8;
+  doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(110);doc.text(new Date().toLocaleString(),M,y);y+=10;
+  doc.setTextColor(20);doc.setFontSize(12);
+  var lines=doc.splitTextToSize(t.replace(/\u202F/g," "),W-2*M);
+  lines.forEach(function(l){if(y>285){doc.addPage();y=M}doc.text(l,M,y);y+=6.5});
+  doc.save(fname("pdf"));
+}
+function listen(txt){
+  if(!("speechSynthesis" in window)){toast("Lecture vocale non prise en charge");return}
+  if(speechSynthesis.speaking){speechSynthesis.cancel();speaking=false;$("b-listen").textContent="🔊 Écouter";return}
+  var t=txt!==undefined?txt:$("txt").value; if(!t.trim()){toast("Rien à lire");return}
+  var u=new SpeechSynthesisUtterance(t);u.lang=lang();
+  u.onend=u.onerror=function(){speaking=false;$("b-listen").textContent="🔊 Écouter"};
+  speaking=true;$("b-listen").textContent="⏹️ Arrêter la lecture";speechSynthesis.speak(u);
+}
+function clearAll(){
+  if(!$("txt").value){return}
+  if(confirm("Effacer ce texte ?")){$("txt").value="";$("interim").textContent="";curId=null}
+}
+
+/* ---------- historique ---------- */
+function esc(s){return s.replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function renderHist(){
+  var h=load(),L=$("list");
+  if(!h.length){L.innerHTML='<div class="empty">Aucune dictée enregistrée pour le moment.</div>';return}
+  L.innerHTML=h.map(function(x){
+    return '<div class="item" data-id="'+x.id+'"><small>'+new Date(x.date).toLocaleString()+' · '+esc(x.lang)+'</small><p>'+esc(x.text)+'</p>'+
+    '<div class="row" style="margin-top:0"><button class="btn" data-a="open">✏️ Ouvrir</button><button class="btn" data-a="copy">📋 Copier</button><button class="btn" data-a="read">🔊 Écouter</button><button class="btn danger" data-a="del">🗑️ Supprimer</button></div></div>';
+  }).join("");
+}
+$("list").onclick=function(e){
+  var b=e.target.closest("button");if(!b)return;
+  var id=+b.closest(".item").dataset.id,h=load(),it=h.filter(function(x){return x.id===id})[0];if(!it)return;
+  var a=b.dataset.a;
+  if(a==="open"){curId=id;$("lang").value=it.lang;$("txt").value=it.text;show("dict")}
+  else if(a==="copy"){var ta=document.createElement("textarea");ta.value=it.text;document.body.appendChild(ta);ta.select();
+    (navigator.clipboard?navigator.clipboard.writeText(it.text):Promise.reject()).then(function(){toast("Texte copié ✓")}).catch(function(){try{document.execCommand("copy");toast("Texte copié ✓")}catch(x){}});ta.remove()}
+  else if(a==="read"){var old=lang();$("lang").value=it.lang;listen(it.text);$("lang").value=old}
+  else if(a==="del"){if(confirm("Supprimer cette dictée ?")){store(h.filter(function(x){return x.id!==id}));renderHist();toast("Supprimée")}}
+};
+$("h-clear").onclick=function(){if(load().length&&confirm("Supprimer TOUT l’historique ?")){store([]);renderHist();toast("Historique effacé")}};
+
+/* ---------- navigation et boutons ---------- */
+$("b-start").onclick=function(){curId=null;$("txt").value="";showErr("");show("dict");if(!SR)showErr("La dictée ne fonctionne pas dans cet aperçu intégré. Ouvrez le fichier voice-write.html directement dans Safari (iPhone) ou Chrome (ordinateur).")};
+$("b-hist").onclick=function(){show("hist")};
+$("b-back").onclick=function(){stop();show("home")};
+$("h-back").onclick=function(){show("home")};
+$("b-mic").onclick=function(){state==="rec"?pause():start()};
+$("b-pause").onclick=pause;
+$("b-stop").onclick=stop;
+$("b-fix").onclick=function(){var t=$("txt").value;if(!t.trim()){toast("Rien à corriger");return}$("txt").value=clean(t);toast("Texte corrigé ✓")};
+$("b-copy").onclick=copy;
+$("b-listen").onclick=function(){listen()};
+$("b-clear").onclick=clearAll;
+$("b-txt").onclick=toTxt;
+$("b-pdf").onclick=toPdf;
+$("b-save").onclick=function(){save(false)};
+window.addEventListener("beforeunload",function(){if(speechSynthesis)speechSynthesis.cancel()});
+})();
+</script>
+</body>
+</html>
